@@ -2,8 +2,14 @@
 data/sales_cache.json
 data/ig_cache.json
 data/meta_config.json
+data/youtube_token.json
+data/publish_queue.json
+data/publish_history.json
+data/cron_publish.lock
+data/threads_cache.json
 data/*.sqlite*
 data/*.log
+media/
 
 # Logs & Temp files
 *.log

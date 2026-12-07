@@ -43,8 +43,14 @@ if (isset($payload['type']) && $payload['type'] === 'daily_brief') {
     exit;
 }
 
-$items = isset($payload[0]) ? $payload : [$payload];
+$replaceMode = (($_GET['mode'] ?? '') === 'replace') || (is_array($payload) && ($payload['mode'] ?? '') === 'replace');
+if ($replaceMode && isset($payload['items']) && is_array($payload['items'])) {
+    $items = $payload['items'];
+} else {
+    $items = isset($payload[0]) ? $payload : [$payload];
+}
 $updatedCount = 0;
+$cleanItems = [];
 
 foreach ($items as $item) {
     if (empty($item['id']) || empty($item['title'])) {
@@ -60,8 +66,16 @@ foreach ($items as $item) {
         }
     }
 
-    HubDB::upsertContent($item);
+    if ($replaceMode) {
+        $cleanItems[] = $item;
+    } else {
+        HubDB::upsertContent($item);
+    }
     $updatedCount++;
+}
+
+if ($replaceMode) {
+    HubDB::saveContents($cleanItems);
 }
 
 echo json_encode([

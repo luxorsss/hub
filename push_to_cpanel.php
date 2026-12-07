@@ -13,7 +13,7 @@ $remotePath = '/home/wegqxcgv/subdomains/app.edumuslim.my.id/hub';
 // 1. Tarik daftar naskah yang dihapus & status live dari cPanel via HTTP sync
 shell_exec("python3 /home/fadil/edumuslim-team/audit/cpanel_sync.py >/dev/null 2>&1");
 
-$cpanelEndpoint = 'https://app.edumuslim.my.id/hub/api_push.php';
+$cpanelEndpoint = 'https://app.edumuslim.my.id/hub/api_push.php?mode=replace';
 $secret = DEFAULT_PIN;
 
 $contents = HubDB::getContents();
