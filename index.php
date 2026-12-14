@@ -681,6 +681,9 @@ $totalRevenue = number_format($sales['total_revenue'] ?? ($currentSales * 47000)
 
             <div class="nav-group-label">Aset & Platform</div>
             <nav class="nav-links">
+                <a href="schedule.php" class="nav-item">
+                    <span>⏰ Antrean & Upload</span>
+                </a>
                 <a href="https://app.edumuslim.my.id/pixelcrm/" class="nav-item" target="_blank">
                     <span>📊 PixelCRM ↗</span>
                 </a>

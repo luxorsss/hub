@@ -511,6 +511,7 @@ $schedule = [
             <div class="nav-links">
                 <a href="daily.php" class="nav-link active">📅 Jadwal & Aksi Harian</a>
                 <a href="index.php" class="nav-link">📄 Naskah Canva (Hub)</a>
+                <a href="schedule.php" class="nav-link">⏰ Antrean & Upload</a>
                 <a href="create.php" class="nav-link">➕ Tambah Konten</a>
                 <a href="https://app.edumuslim.my.id/pixelcrm/" target="_blank" class="nav-link">📊 PixelCRM</a>
                 <a href="logout.php" class="nav-link" style="color: #ef4444;">Keluar</a>
