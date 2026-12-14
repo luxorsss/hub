@@ -11,6 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 hub_require_secret();
 @set_time_limit(240);
+ignore_user_abort(true);
 
 $lockFp = fopen(DATA_DIR . '/cron_publish.lock', 'c');
 if (!$lockFp || !flock($lockFp, LOCK_EX | LOCK_NB)) {
@@ -20,6 +21,25 @@ if (!$lockFp || !flock($lockFp, LOCK_EX | LOCK_NB)) {
         'server_time' => date('Y-m-d H:i:s'),
     ]);
     exit;
+}
+
+if (stripos($_SERVER['HTTP_USER_AGENT'] ?? '', 'cron-job') !== false || !empty($_GET['async'])) {
+    $ack = json_encode([
+        'status' => 'accepted',
+        'message' => 'Cron berjalan di background',
+        'server_time' => date('Y-m-d H:i:s'),
+    ]);
+    header('Connection: close');
+    header('Content-Length: ' . strlen($ack));
+    echo $ack;
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } else {
+        while (ob_get_level() > 0) {
+            @ob_end_flush();
+        }
+        flush();
+    }
 }
 
 register_shutdown_function(function () use ($lockFp) {
