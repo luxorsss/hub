@@ -84,6 +84,8 @@ foreach ($queue as $qIdx => $batch) {
                 $res = hub_publish_ig_reels($task, $metaCfg);
             } elseif ($taskName === 'ig_story') {
                 $res = hub_publish_ig_story_images($task, $metaCfg);
+            } elseif (strpos($taskName, 'ig_carousel') === 0) {
+                $res = hub_publish_ig_carousel($task, $metaCfg);
             } elseif ($taskName === 'youtube_comment') {
                 $res = hub_publish_youtube_comment($task);
             } else {

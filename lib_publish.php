@@ -288,6 +288,66 @@ function hub_publish_ig_story_images(array $task, array $metaCfg): array {
     ];
 }
 
+function hub_publish_ig_carousel(array $task, array $metaCfg): array {
+    $token = $metaCfg['access_token'] ?? '';
+    $igId = $metaCfg['instagram_account_id'] ?? '';
+    if (!$token || !$igId) {
+        throw new RuntimeException('Konfigurasi Meta IG belum lengkap');
+    }
+    $imageUrls = $task['image_urls'] ?? [];
+    if (count($imageUrls) < 2) {
+        throw new RuntimeException('image_urls IG Carousel minimal 2 gambar');
+    }
+
+    $childIds = [];
+    foreach ($imageUrls as $idx => $imgUrl) {
+        $createRes = hub_http_request('POST', "https://graph.facebook.com/v22.0/{$igId}/media", [
+            'image_url' => $imgUrl,
+            'is_carousel_item' => 'true',
+            'access_token' => $token,
+        ], [], 30);
+        $childId = $createRes['data']['id'] ?? null;
+        if (!$childId) {
+            throw new RuntimeException('Gagal buat container Carousel #' . ($idx + 1) . ': ' . ($createRes['raw'] ?: $createRes['error']));
+        }
+        hub_wait_ig_container($childId, $token, 90);
+        $childIds[] = $childId;
+    }
+
+    $parentRes = hub_http_request('POST', "https://graph.facebook.com/v22.0/{$igId}/media", [
+        'media_type' => 'CAROUSEL',
+        'children' => implode(',', $childIds),
+        'caption' => (string)($task['caption'] ?? ''),
+        'access_token' => $token,
+    ], [], 30);
+    $parentId = $parentRes['data']['id'] ?? null;
+    if (!$parentId) {
+        throw new RuntimeException('Gagal buat container parent Carousel: ' . ($parentRes['raw'] ?: $parentRes['error']));
+    }
+    hub_wait_ig_container($parentId, $token, 90);
+    sleep(2);
+
+    $pubRes = hub_http_request('POST', "https://graph.facebook.com/v22.0/{$igId}/media_publish", [
+        'creation_id' => $parentId,
+        'access_token' => $token,
+    ], [], 30);
+    $mediaId = $pubRes['data']['id'] ?? null;
+    if (!$mediaId) {
+        throw new RuntimeException('Gagal publish Carousel: ' . ($pubRes['raw'] ?: $pubRes['error']));
+    }
+
+    $permRes = hub_http_request('GET', "https://graph.facebook.com/v22.0/{$mediaId}", [
+        'fields' => 'permalink',
+        'access_token' => $token,
+    ], [], 15);
+
+    return [
+        'media_id' => $mediaId,
+        'permalink' => $permRes['data']['permalink'] ?? null,
+        'slides_count' => count($childIds),
+    ];
+}
+
 function hub_refresh_youtube_access_token(): string {
     $ytCfg = hub_read_json_file(YT_TOKEN_FILE, []);
     $refreshToken = $ytCfg['refresh_token'] ?? '';

@@ -144,6 +144,10 @@ $queue = hub_load_queue();
 $replaced = false;
 foreach ($queue as $idx => $existing) {
     if (($existing['batch_date'] ?? '') === $batchDate) {
+        if (!empty($payload['merge']) && is_array($existing['tasks'] ?? null)) {
+            $batch['tasks'] = array_merge($existing['tasks'], $tasks);
+            $batch['hub_ids'] = array_values(array_unique(array_merge((array)($existing['hub_ids'] ?? []), $batch['hub_ids'])));
+        }
         $queue[$idx] = $batch;
         $replaced = true;
         break;
