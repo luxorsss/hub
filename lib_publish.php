@@ -126,6 +126,12 @@ function hub_publish_threads_posts(array $posts, string $token, string $userId):
     if (empty($posts)) {
         throw new RuntimeException('Daftar postingan Threads kosong');
     }
+    foreach ($posts as $idx => $text) {
+        $len = mb_strlen((string)$text, 'UTF-8');
+        if ($len > 500) {
+            throw new RuntimeException('Post Threads #' . ($idx + 1) . " melebihi batas 500 karakter ({$len} karakter)");
+        }
+    }
     $publishedIds = [];
     $parentId = null;
 
@@ -226,19 +232,23 @@ function hub_publish_ig_reels(array $task, array $metaCfg): array {
         throw new RuntimeException('Gagal publish Reels: ' . ($pubRes['raw'] ?: $pubRes['error']));
     }
 
+    // ERR-069: Kirim komentar perdana sesuai naskah apa adanya (jangan timpa paksa dengan CTA Qila untuk Reels pure sharing)
     $pinned = trim((string)($task['pinned_comment'] ?? ''));
-    if ($pinned === '' || stripos($pinned, 'qila') === false) {
-        $pinned = "Ketik \"QILA\" di kolom komentar ya kawan 👇\nLink panduan bangun malam Ebook Qila: https://lp.edumuslim.my.id/lpqila ☕";
+    $cmtId = null;
+    $cmtErr = null;
+    if ($pinned !== '') {
+        $cmtRes = hub_http_request('POST', "https://graph.facebook.com/v22.0/{$mediaId}/comments", [
+            'message' => $pinned,
+            'access_token' => $token,
+        ], [], 20);
+        $cmtId = $cmtRes['data']['id'] ?? null;
+        $cmtErr = empty($cmtId) ? ($cmtRes['raw'] ?: $cmtRes['error']) : null;
     }
-    $cmtRes = hub_http_request('POST', "https://graph.facebook.com/v22.0/{$mediaId}/comments", [
-        'message' => $pinned,
-        'access_token' => $token,
-    ], [], 20);
 
     return [
         'media_id' => $mediaId,
-        'comment_id' => $cmtRes['data']['id'] ?? null,
-        'comment_error' => empty($cmtRes['data']['id']) ? ($cmtRes['raw'] ?: $cmtRes['error']) : null,
+        'comment_id' => $cmtId,
+        'comment_error' => $cmtErr,
     ];
 }
 

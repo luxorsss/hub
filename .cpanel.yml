@@ -2,6 +2,7 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/wegqxcgv/subdomains/app.edumuslim.my.id/hub/
-    - /bin/mkdir -p $DEPLOYPATH
-    - /bin/cp -R * $DEPLOYPATH
+    - /bin/mkdir -p $DEPLOYPATH/data
+    - /bin/cp -f *.php $DEPLOYPATH/
+    - /bin/cp -rn data/* $DEPLOYPATH/data/ 2>/dev/null || true
 

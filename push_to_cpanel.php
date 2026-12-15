@@ -123,6 +123,7 @@ $scpFiles = [
     __DIR__ . '/index.php' => "$remotePath/index.php",
     __DIR__ . '/view.php' => "$remotePath/view.php",
     __DIR__ . '/api_action.php' => "$remotePath/api_action.php",
+    __DIR__ . '/lib_publish.php' => "$remotePath/lib_publish.php",
     __DIR__ . '/sync.php' => "$remotePath/sync.php",
     __DIR__ . '/data/contents.json' => "$remotePath/data/contents.json",
     __DIR__ . '/data/daily_brief.json' => "$remotePath/data/daily_brief.json",
