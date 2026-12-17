@@ -122,6 +122,72 @@ function hub_extract_threads_posts(array $item): array {
     return $posts;
 }
 
+function hub_publish_threads_task(array $task, string $token, string $userId): array {
+    $imageUrls = array_values(array_filter($task['image_urls'] ?? []));
+    $caption = trim((string)($task['caption'] ?? ''));
+
+    if (!empty($imageUrls)) {
+        if (mb_strlen($caption, 'UTF-8') > 500) {
+            throw new RuntimeException('Caption Threads Carousel melebihi batas 500 karakter');
+        }
+        if (count($imageUrls) === 1) {
+            $createRes = hub_http_request('POST', "https://graph.threads.net/v1.0/{$userId}/threads", [
+                'media_type' => 'IMAGE',
+                'image_url' => $imageUrls[0],
+                'text' => $caption,
+                'access_token' => $token,
+            ], [], 25);
+            $creationId = $createRes['data']['id'] ?? null;
+            if (!$creationId) {
+                throw new RuntimeException('Gagal membuat container Threads IMAGE: ' . ($createRes['raw'] ?: $createRes['error']));
+            }
+        } else {
+            $itemIds = [];
+            foreach ($imageUrls as $idx => $imgUrl) {
+                $itemRes = hub_http_request('POST', "https://graph.threads.net/v1.0/{$userId}/threads", [
+                    'media_type' => 'IMAGE',
+                    'image_url' => $imgUrl,
+                    'is_carousel_item' => 'true',
+                    'access_token' => $token,
+                ], [], 25);
+                $itemId = $itemRes['data']['id'] ?? null;
+                if (!$itemId) {
+                    throw new RuntimeException('Gagal membuat item Carousel Threads #' . ($idx + 1) . ': ' . ($itemRes['raw'] ?: $itemRes['error']));
+                }
+                $itemIds[] = $itemId;
+                sleep(1);
+            }
+            $createRes = hub_http_request('POST', "https://graph.threads.net/v1.0/{$userId}/threads", [
+                'media_type' => 'CAROUSEL',
+                'children' => implode(',', $itemIds),
+                'text' => $caption,
+                'access_token' => $token,
+            ], [], 25);
+            $creationId = $createRes['data']['id'] ?? null;
+            if (!$creationId) {
+                throw new RuntimeException('Gagal membuat container Threads CAROUSEL: ' . ($createRes['raw'] ?: $createRes['error']));
+            }
+        }
+        sleep(3);
+        $pubRes = hub_http_request('POST', "https://graph.threads.net/v1.0/{$userId}/threads_publish", [
+            'creation_id' => $creationId,
+            'access_token' => $token,
+        ], [], 25);
+        $threadId = $pubRes['data']['id'] ?? null;
+        if (!$threadId) {
+            throw new RuntimeException('Gagal publish Threads Carousel/Image: ' . ($pubRes['raw'] ?: $pubRes['error']));
+        }
+        return [
+            'posts_count' => 1,
+            'images_count' => count($imageUrls),
+            'main_thread_id' => $threadId,
+            'thread_url' => 'https://www.threads.net/@edumuslimin/post/' . $threadId,
+        ];
+    }
+
+    return hub_publish_threads_posts($task['posts'] ?? [], $token, $userId);
+}
+
 function hub_publish_threads_posts(array $posts, string $token, string $userId): array {
     if (empty($posts)) {
         throw new RuntimeException('Daftar postingan Threads kosong');

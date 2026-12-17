@@ -93,13 +93,13 @@ foreach ($queue as $qIdx => $batch) {
         }
 
         try {
-            if ($taskName === 'threads') {
+            if ($taskName === 'threads' || strpos($taskName, 'threads_') === 0) {
                 $thToken = $metaCfg['threads_token'] ?? '';
                 $thUserId = $metaCfg['threads_user_id'] ?? '28929827560015442';
                 if (!$thToken) {
                     throw new RuntimeException('threads_token belum ada di meta_config.json');
                 }
-                $res = hub_publish_threads_posts($task['posts'] ?? [], $thToken, $thUserId);
+                $res = hub_publish_threads_task($task, $thToken, $thUserId);
             } elseif ($taskName === 'ig_reels') {
                 $res = hub_publish_ig_reels($task, $metaCfg);
             } elseif ($taskName === 'ig_story') {
